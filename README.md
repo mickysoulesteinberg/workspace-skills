@@ -43,10 +43,10 @@ Download this repo, then copy the skill folders you want into the folder your ag
 - `~/.claude/skills/` in your home folder, for skills you want in every project;
 - `.claude/skills/` inside a project, for skills you want only there.
 
-For example, to install the three quest skills for every project in Claude Code (replace `<repo-url>` with this repository's address):
+For example, to install the three quest skills for every project in Claude Code:
 
 ```bash
-git clone <repo-url> workspace-skills
+git clone https://github.com/mickysoulesteinberg/workspace-skills.git
 mkdir -p ~/.claude/skills
 cp -R workspace-skills/quest workspace-skills/tidy-quest workspace-skills/close-quest ~/.claude/skills/
 ```
