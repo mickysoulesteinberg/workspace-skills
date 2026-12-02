@@ -1,8 +1,8 @@
 # workspace-skills
 
-Five skills for AI agents. A skill is a folder of written instructions, centered on a file called `SKILL.md`, that an agent follows when you ask for it, often by typing its name with a slash in front, like `/quest`. Nothing here is code you need to run yourself: each skill is a few Markdown files.
+Six skills for AI agents. A skill is a folder of written instructions, centered on a file called `SKILL.md`, that an agent follows when you ask for it, often by typing its name with a slash in front, like `/quest`. Nothing here is code you need to run yourself: each skill is a few Markdown files.
 
-Three of the skills work together to keep a piece of work organized when it takes more than one chat. The other two are general tools: one checks that a piece of writing makes sense to someone reading it cold, and one helps you write skills of your own.
+Three of the skills work together to keep a piece of work organized when it takes more than one chat. The other three are general tools: one checks that a piece of writing makes sense to someone reading it cold, one writes a prompt for an agent that starts with none of your conversation, and one helps you write skills of your own.
 
 ## Which agents this works with
 
@@ -24,7 +24,7 @@ On another tool, check its documentation for the equivalents. The instructions t
 
 **Still settling in.** I built the quest skills for my own project, and I'm still adjusting them so they work for other kinds of projects. When an instruction doesn't fit your project, the agent is told to ask you instead of guessing.
 
-## The five skills
+## The six skills
 
 | Skill | What it's for | Guide |
 |-------|---------------|-------|
@@ -32,9 +32,15 @@ On another tool, check its documentation for the equivalents. The instructions t
 | `tidy-quest` | Bring the notes up to date before you stop for the day | [tidy-quest](tidy-quest/README.md) |
 | `close-quest` | Wrap up finished work into a dated record | [close-quest](close-quest/README.md) |
 | `coherence-check` | Check that a text makes sense to a reader who has only the text | [coherence-check](coherence-check/README.md) |
+| `handoff-prompt` | Write a prompt for an agent that starts with none of your conversation | [handoff-prompt](handoff-prompt/README.md) |
 | `skill-author` | Write or rework a skill of your own | [skill-author](skill-author/README.md) |
 
-`quest`, `tidy-quest`, and `close-quest` are a set: the second and third only work when `quest` is installed beside them. `skill-author` uses `coherence-check` in its last step. `coherence-check` works on its own.
+Some skills read guidance that lives in another skill's folder, so they need that skill installed beside them:
+
+- `quest`, `tidy-quest`, and `close-quest` are a set: the second and third only work when `quest` is installed beside them. All three also read `coherence-check` and `handoff-prompt`.
+- `handoff-prompt` reads `coherence-check`.
+- `skill-author` reads `coherence-check` and `handoff-prompt`.
+- `coherence-check` works on its own.
 
 ## Install
 
@@ -43,15 +49,16 @@ Download this repo, then copy the skill folders you want into the folder your ag
 - `~/.claude/skills/` in your home folder, for skills you want in every project;
 - `.claude/skills/` inside a project, for skills you want only there.
 
-For example, to install the three quest skills for every project in Claude Code:
+For example, to install all six skills for every project in Claude Code:
 
 ```bash
 git clone https://github.com/mickysoulesteinberg/workspace-skills.git
 mkdir -p ~/.claude/skills
-cp -R workspace-skills/quest workspace-skills/tidy-quest workspace-skills/close-quest ~/.claude/skills/
+cp -R workspace-skills/quest workspace-skills/tidy-quest workspace-skills/close-quest \
+      workspace-skills/coherence-check workspace-skills/handoff-prompt workspace-skills/skill-author ~/.claude/skills/
 ```
 
-**Install the three quest skills together, in the same folder.** `tidy-quest` and `close-quest` use files that live inside `quest`.
+**Install skills that read each other into the same folder** (see the list above). To use the quest skills, install all five of `quest`, `tidy-quest`, `close-quest`, `coherence-check` and `handoff-prompt`.
 
 `quest` and `tidy-quest` run a small Python script, so you need `python3` installed.
 
@@ -68,8 +75,10 @@ your-project/
 └── logs/agent-sessions/
     └── _current-1102-reorganize-docs/
         ├── session.yml         ← the quest's name and start time
-        ├── current-state.md    ← where things stand now: goal, next step, key files
-        └── timeline.md         ← one dated line per decision, never deleted
+        ├── current-state.md    ← where things stand now: goal, next step, what to read
+        ├── timeline.md         ← one dated line per decision, never deleted
+        └── docs/               ← drafts and other files the work produces
+            └── README.md       ← what each file is and when it's useful
 ```
 
 The `_current-` at the front marks a quest that's still open. Work as usual from here. When you ask the agent to remember something, it writes it into this folder instead of keeping it in the chat.
@@ -78,7 +87,7 @@ The `_current-` at the front marks a quest that's still open. Work as usual from
 
 **Tuesday: pick it back up.** Open a new chat and type `/quest` followed by the quest's name: `/quest reorganize-docs`. The agent reads the notes and tells you, in its own words, what the goal is and what's next, so you can correct it before carrying on. **Naming the quest is how you resume.** Plain `/quest` always starts a new one.
 
-**Wednesday: finish.** Type `/close-quest`. The agent suggests what to do with each file in the folder (keep it, delete it, fold what it found into the summary and delete it, or move it somewhere permanent) and waits for your OK. Then it shows you a draft summary and waits again. Once you approve, it writes the summary and renames the folder:
+**Wednesday: finish.** Type `/close-quest`. The agent suggests what to do with each file in the folder (keep it, delete it, fold what it found into the summary and delete it, or move it somewhere permanent) and waits for your OK. Then it shows you a draft summary and waits again. Once you approve, it writes the summary and renames the folder. Files you chose to keep stay in `docs/`, with their entries in its README:
 
 ```
 your-project/
@@ -93,7 +102,7 @@ For other ways to use the skills, see [example workflows](docs/workflows.md). Th
 ## What these skills change in your project
 
 - `/quest` creates one folder under `logs/agent-sessions/` and writes notes there.
-- `/tidy-quest` edits the notes in that folder and the files the quest is producing there. It never deletes anything.
+- `/tidy-quest` edits the notes in that folder and the files the quest is producing there, and offers to move loose files into `docs/` (only if you say yes). It never deletes anything.
 - `/close-quest` deletes or moves files from that folder, marks done any tasks elsewhere in your project that the quest finished, and runs any extra steps your settings add. All of it happens only after you've said yes, twice.
 - None of them makes a git commit unless you or your settings ask for one. You decide whether `logs/` gets committed to your repository or goes in `.gitignore`.
 

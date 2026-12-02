@@ -24,6 +24,7 @@ A missing file means the skills use their defaults.
 - who you are, so summaries can refer to you correctly;
 - how quests are named;
 - how notes should link to other files;
+- which files stay at the top of a session folder instead of going in its `docs/` folder, for example a file another tool of yours writes there by name;
 - anything about how sessions work that's different in your project.
 
 Where these settings and your project's general instructions to the agent (an `AGENTS.md` or `CLAUDE.md` file) disagree about sessions, these settings win.
@@ -62,6 +63,7 @@ An example setup, to show the kind of thing settings can do. Copy whatever is us
 - **Naming:** if my first message names a ticket key like ABC-123, name the quest after it.
 - **Links:** link to files in this project as [[file-name]], not as paths.
 - **Closing a quest:** use close-quest.
+- **Files that stay at the top of a session folder:** `process-notes.md`.
 ```
 
 `.agents/skill-settings/close-quest.md`:

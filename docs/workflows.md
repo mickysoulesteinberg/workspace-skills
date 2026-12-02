@@ -1,6 +1,6 @@
 # Example workflows
 
-**These are suggestions, not instructions.** Each skill works on its own (apart from the quest skills needing `quest` installed). Use whichever pieces help, in whatever order suits you. For how a quest works step by step, see [How a quest works](../README.md#how-a-quest-works).
+**These are suggestions, not instructions.** Each skill works on its own, apart from the ones that read another skill's files (the README lists which need which installed beside them). Use whichever pieces help, in whatever order suits you. For how a quest works step by step, see [How a quest works](../README.md#how-a-quest-works).
 
 ## Light touch: start and finish
 
@@ -38,8 +38,16 @@ No quest needed.
 2. Ask "sanity check this before I send it." `coherence-check` lists what a cold reader would trip on.
 3. Fix what you agree with, or say "clean it up" to have the agent make the fixes.
 
+## Handing work to another agent
+
+When another agent will pick the work up with none of your conversation: a subagent, a new chat, a colleague's agent.
+
+1. Ask "write a prompt for a subagent to …" or "write the prompt for a new chat to pick this up." `handoff-prompt` drafts it and says who it wrote it for.
+2. Read it as that agent would. Correct anything that only makes sense if you were here.
+3. Send it yourself.
+
 ## Writing your own skill
 
 1. Describe the skill you want: "Create a skill that drafts my weekly status update." `skill-author` shapes it.
-2. Its last step runs `coherence-check` on each file, so the instructions make sense to an agent that has only those files.
+2. Its last step checks each file against the guidance in `coherence-check` and `handoff-prompt`, so the instructions make sense to an agent that has only those files.
 3. If designing the skill takes more than one chat, you could run it as a quest, so the design decisions end up in the notes.

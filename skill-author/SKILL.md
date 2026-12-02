@@ -12,12 +12,14 @@ Conventions for drafting skills — folders with a `SKILL.md` that Claude loads 
 
 ## Writing the instructions
 
-These rules apply to the body text of every skill and its reference files.
+A skill is a prompt: an agent with none of your conversation follows it. Write the body text of every skill and its reference files following two guidance files, and read both in full before drafting:
 
-- **Add only what Claude doesn't already know.** Skip explanations of common tools, formats, and concepts; spend the words on this project's specifics.
+- `prompts.md` in the `handoff-prompt` skill folder, beside this one (`${CLAUDE_SKILL_DIR}/../handoff-prompt/prompts.md`): what a text an agent acts on has to carry.
+- `coherence.md` in the `coherence-check` skill folder, beside this one (`${CLAUDE_SKILL_DIR}/../coherence-check/coherence.md`): whether any text makes sense to its reader, including one term per concept.
+
+One rule is specific to skills:
+
 - **Write standing instructions.** Once a skill loads, its content stays in the conversation for later turns and isn't re-read, so every line is a recurring cost and guidance should read as rules that hold throughout the task, not one-time steps.
-- **Match strictness to fragility.** Give exact commands and sequences where a mistake is costly or the order matters; give general direction where several approaches work and context decides.
-- **Use one term per concept** throughout the skill and its references.
 
 ---
 
@@ -58,6 +60,7 @@ Claude Code accepts more fields than these; its skills documentation (code.claud
 ```
 my-skill/
 ├── SKILL.md          ← steps + stops + pointers (loaded when the skill runs)
+├── guidance.md       ← optional: guidance other skills also read (see Where content goes)
 ├── references/       ← detail loaded on demand
 │   └── phase-name.md
 └── scripts/          ← executed, never loaded as context
@@ -90,6 +93,10 @@ The tree in Body structure is one skill's own folder, and it is not the only pla
 
 Decide by audience and reuse, not by topic. A file does not belong in a folder because its neighbours happen to be about the same subject.
 
+**Guidance several skills read, in skills you publish together.** A shared folder outside the skills isn't installed with them, so guidance that skills from one set read lives inside a skill instead: in the skill that is its procedure when it has one (`coherence.md` in `coherence-check`, which runs it as a check on request), otherwise in the skill its readers are already installed beside. Other skills read the file directly, without running that skill, and their READMEs say which skills must be installed beside them.
+
+**Naming a file in another skill.** `${CLAUDE_SKILL_DIR}` is filled in only in `SKILL.md` (and `allowed-tools`), not in reference files. A `SKILL.md` names the file as `${CLAUDE_SKILL_DIR}/../<skill>/<file>` and also in plain words ("`coherence.md` in the `coherence-check` skill folder, beside this one"), so an agent that reads the `SKILL.md` without running it can still find the file. A reference file names it in plain words.
+
 ---
 
 ## When a skill gets long
@@ -119,4 +126,4 @@ If none of these apply, leave the skill long. A split that gets loaded on every 
 
 ## Before finishing
 
-Run the `coherence-check` skill on `SKILL.md` and on every file in `references/`, and fix what it finds, so each file works for an agent that has nothing but that file.
+Check `SKILL.md` and every file in `references/` against `prompts.md` and `coherence.md` (see Writing the instructions), and fix what they find in place, so each file works for an agent that has nothing but that file.

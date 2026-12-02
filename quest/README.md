@@ -38,16 +38,18 @@ Plain `/quest` with no name always starts a new quest, even when one is already 
 | `session.yml` | The quest's name and when it started |
 | `current-state.md` | Where things stand now: background, the goal, the next step, rules you've set for this work, a short list of smaller things to come back to, and a table of the files that matter. The agent rewrites it as things change |
 | `timeline.md` | One dated line for each decision or milestone. Lines are only ever added |
+| `docs/` | Drafts, query results, notes you ask it to keep, and any other files the work produces, with a `README.md` saying what each one is and when it's useful. Files another skill writes by name stay where that skill puts them, and still get a line in the README |
 | `followups.md` | Real work that came up but is outside this quest altogether. Later steps of this quest's own work go in `current-state.md` instead. Only created when needed |
 
-Anything the agent produces along the way, such as drafts, query results, or notes you ask it to keep, goes in this folder too, until `close-quest` decides where each file ends up.
+Everything in the folder stays there until `close-quest` decides where each file ends up.
 
 ## Split off a tangent
 
-When a side topic deserves its own quest, say so mid-chat: "split this off into its own quest." The agent creates a second session folder for it, moves over the files that belong to the tangent, writes the new quest's notes, and records which quest it came from. You carry on with the original quest in the current chat, and open a new chat for the new one when you're ready.
+When a side topic deserves its own quest, say so mid-chat: "split this off into its own quest." The agent creates a second session folder for it, moves over the files that belong to the tangent, and writes the new quest's notes so that a fresh chat can start from them alone. It then shows you the new quest's goal and next step so you can check they make sense to someone who wasn't here. You carry on with the original quest in the current chat, and open a new chat for the new one when you're ready.
 
 ## Things to know
 
 - **Notes go to the folder, not to the agent's memory.** "Remember this" while a quest is open writes it into the session folder.
 - **Settings.** A project can change how quests are named and found. See [settings](../docs/settings.md).
 - **Needs Python.** `quest` runs a small script to create the folder, so `python3` must be installed.
+- **Needs two more skills.** `quest` writes its notes following guidance in [`coherence-check`](../coherence-check/README.md) and [`handoff-prompt`](../handoff-prompt/README.md), so install them beside it.
