@@ -1,10 +1,10 @@
-<!-- This file is the live truth for this session. Edit sections in place so the whole file stays accurate. Do not append correction notes, agent-to-agent notes, or "update from Agent N" archaeology. Prefer deleting obsolete claims over striking them. Goal stays short — rewrite in place; archaeology belongs in timeline.md. For a history of what changed, see timeline.md — do not read that unless troubleshooting. When the user points at a file (or you produce a durable artifact), add/update a Resources row. -->
+<!-- This file is the live truth for this session. Edit sections in place so the whole file stays accurate. Do not append correction notes, agent-to-agent notes, or "update from Agent N" archaeology. Prefer deleting obsolete claims over striking them. Goal stays short — rewrite in place; archaeology belongs in timeline.md. For a history of what changed, see timeline.md — do not read that unless troubleshooting. This file is a prompt for the next agent that resumes the session: if it must read a file before the next step, say so in Where we are, beside that step. A file outside the session folder gets a Resources row; a file inside it gets an entry in docs/README.md. -->
 
 # Current state
 
 ## Context
 
-<!-- What a fresh agent needs to understand the situation: background, facts, answers to questions that still matter. Keep it short — the goal and next step come right after it. Rewrite a fact in place when it changes; remove it once it no longer affects the work. Standing instructions go in Rules, not here. -->
+<!-- What a fresh agent needs to understand the situation. Open with what the work is, in plain words; then the facts and answers to questions that still matter. Keep it short — the goal and next step come right after it. Rewrite a fact in place when it changes; remove it once it no longer affects the work. Standing instructions go in Rules, not here. -->
 
 ## Goal / definition of done
 
@@ -20,14 +20,15 @@
 
 ## Resources
 
-When the user points at a file (or a pass writes to a session file), add or update a row below. **primary** = source of truth; **derived** = agent-made summary/extract — re-check against primary if unsure. **Owner** = `agent` (agent maintains it, write directly) / `user` (the user authors it, propose don't edit) / empty for external references. **When to read** = `every time` (a resuming agent reads it right after this file) / `if relevant` (the default — read it only when the work needs it). See the `quest` skill's `references/session-files.md`.
+Files outside this session folder that the work uses: repo files, notes elsewhere, URLs. Files inside the session folder are indexed in `docs/README.md` instead (see the `quest` skill's `references/session-files.md`). **Owner** = `agent` (agent maintains it, write directly) / `user` (the user authors it, propose don't edit) / empty for external references.
 
 Paths here are **repo-root-relative**, never absolute `$HOME`-rooted — this doc may be read on another machine, where both the username and the parent folder differ. When another repo is in play, write `<repo-name>/<path from that repo's root>`; an unprefixed path means this session's project.
 
-| Resource | Kind | Owner | When to read | Provenance | How to use |
-|----------|------|-------|--------------|------------|------------|
-| <!-- repo-relative path or URL --> | primary / derived | <!-- agent / user / empty if external --> | <!-- every time / if relevant --> | <!-- e.g. user pasted; agent summary of X on YYYY-MM-DD --> | <!-- Read for SoT / orientation only; fact-check via … --> |
+| Resource | What it is | Owner | How to use |
+|----------|------------|-------|------------|
+| `docs/README.md` | Index of this session's own files | agent | What each session file is and when it's useful |
+| <!-- repo-relative path or URL --> | <!-- what it is, and where it came from --> | <!-- agent / user / empty if external --> | <!-- when it's useful; how far to trust it --> |
 
 ## Come back to
 
-<!-- Small sub-tasks of the DoD worth not losing — not full phases of the deliverable itself (that's followups.md, for work out of scope for this session entirely). Add new items at the bottom and work from the top, unless the user says otherwise. tidy-quest's Sweep applies promote-or-delete to the items its Checkpoint bears on. Age in this list is not a signal — it is a plan, and unreached is the normal state. -->
+<!-- Small sub-tasks of the DoD worth not losing — not full phases of the deliverable itself (that's followups.md, for work out of scope for this session entirely). Add new items at the bottom and work from the top, unless the user says otherwise. Write each item so a later agent can act on it without this conversation: what, where (file and line), the options if it's a decision, how to tell it's done. tidy-quest's Sweep applies promote-or-delete to the items its Checkpoint bears on. Age in this list is not a signal — it is a plan, and unreached is the normal state. -->

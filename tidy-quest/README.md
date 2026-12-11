@@ -2,7 +2,7 @@
 
 Brings an open quest's notes up to date, so the next chat can pick up from them. Use it when you're about to stop for the day, before a risky change, or whenever the notes feel behind.
 
-Needs [`quest`](../quest/README.md) installed beside it.
+Needs [`quest`](../quest/README.md), [`coherence-check`](../coherence-check/README.md) and [`handoff-prompt`](../handoff-prompt/README.md) installed beside it.
 
 ## How to use it
 
@@ -22,7 +22,7 @@ You can also just say you'll pick the quest up later, and the agent may run it f
 |-------|---------------------|
 | **Checkpoint** | Is everything decided so far actually written down, or only said in the chat? |
 | **Sweep** | Does `current-state.md` still read clearly, with nothing out of date or contradictory? |
-| **Reconcile** | Is each file the other checks just wrote to listed in the notes' file table? |
+| **Reconcile** | Does `docs/README.md` list every file in the session folder, saying what it is and when it's useful? |
 | **Confirm** | Is the "next step" in the notes still the real next step? |
 | **Cold read** | Could someone with no background follow the notes? |
 
@@ -30,7 +30,7 @@ You can also just say you'll pick the quest up later, and the agent may run it f
 
 ## What it changes
 
-Only files in the session folder. It rewrites `current-state.md`, adds lines to `timeline.md`, and may add to `followups.md` or to the files the quest is producing. For files you're writing yourself, it suggests text instead of editing them. It never deletes files: deciding what to keep is [`close-quest`](../close-quest/README.md)'s job, at the end.
+Only files in the session folder. It rewrites `current-state.md`, adds lines to `timeline.md`, keeps `docs/README.md` up to date, and may add to `followups.md` or to the files the quest is producing. It may offer to move loose files into `docs/`, and moves only the ones you agree to. For files you're writing yourself, it suggests text instead of editing them. It never deletes files: deciding what to keep is [`close-quest`](../close-quest/README.md)'s job, at the end.
 
 ## Settings
 

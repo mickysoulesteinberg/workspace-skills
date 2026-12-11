@@ -10,9 +10,9 @@ Finalizes the session directory `quest` created and `tidy-quest` maintained. The
 
 **Status:** still being fitted to projects. When an instruction here doesn't fit the project you're in, ask the user rather than guessing.
 
-**Shared files** live in the `quest` skill's folder, `${CLAUDE_SKILL_DIR}/../quest/references/`. This skill is installed next to `quest` and only works alongside it.
+**Shared files** live in the `quest` skill's folder, `${CLAUDE_SKILL_DIR}/../quest/references/`. This skill is installed next to `quest` and only works alongside it. It also reads three guidance files: `reference-docs.md` in that folder (`${CLAUDE_SKILL_DIR}/../quest/references/reference-docs.md`), `coherence.md` in the `coherence-check` skill folder (`${CLAUDE_SKILL_DIR}/../coherence-check/coherence.md`), and `prompts.md` in the `handoff-prompt` skill folder (`${CLAUDE_SKILL_DIR}/../handoff-prompt/prompts.md`).
 
-**A run has two stops:** confirming file dispositions (Step 3) and approving the draft (Step 4). Step 3 applies only the dispositions the user confirms; nothing else is written until the draft is approved.
+**A run has up to two stops:** file dispositions (Step 3), only when one isn't obvious, and approving the draft (Step 4). Step 3 applies obvious dispositions and the ones the user confirms; nothing else is written until the draft is approved.
 
 ## Project settings
 
@@ -53,28 +53,31 @@ Read `timeline.md` only to resolve a contradiction. Carry an item from `current-
 
 `timeline.md` stays. `session.yml`, `current-state.md`, legacy `session-notes.md` and `followups.md` are replaced by the summary, and Step 5 deletes them, after the draft is approved. Add any files the overrides list as default deletes, and leave out any files they exclude from this step.
 
-Each other file in `$SESSION_DIR` gets one of these dispositions:
+Each other file in `$SESSION_DIR`, wherever it sits, gets one of these dispositions. Its entry in `$SESSION_DIR/docs/README.md` says what it is; read that index first, then a file itself only when its entry leaves the disposition unclear.
 
 | Disposition | Use when | What happens |
 |-------------|----------|--------------|
-| **Keep** | A record of what happened in this quest, not duplicated elsewhere | Stays in the session dir |
-| **Delete** | Never used or abandoned, with no findings; or a durable copy already exists elsewhere | Removed. If a durable copy exists, the summary links to that copy, not to both |
-| **Summarize, then delete** | A dump or intermediate that produced findings | The finding goes in the summary, then the file is removed |
-| **Move out** | A durable home exists, or the file is input for work that hasn't happened yet | Moved there, and the summary links to it |
+| **Keep** | A record of what happened in this quest, not duplicated elsewhere | Stays in the session dir, and keeps its entry in the session's `docs/README.md` |
+| **Delete** | Never used or abandoned, with no findings; or a durable copy already exists elsewhere | Removed, with its index entry. If a durable copy exists, the summary links to that copy, not to both |
+| **Summarize, then delete** | A dump or intermediate that produced findings | The finding goes in the summary, then the file and its index entry are removed |
+| **Move out** | A durable home exists, or the file is input for work that hasn't happened yet | Moved there, and the summary links to it. Its index entry goes with it, into the destination's index (a folder README, a table), written as `reference-docs.md` says, and leaves the session's index |
 
-Recommend a disposition rather than asking open-endedly:
+Recommend a disposition for every file, then decide whether to stop:
 
-1. Batch the obvious deletes into one confirmation, recommending yes: default deletes, durable duplicates, and files that were never used.
-2. Show `.csv` and `.tsv` files, result dumps, and any file of 100KB or more in a table: path, size, recommended disposition.
-3. Ask about the real judgment calls. If a file's fate isn't clear, ask now; there is no "undecided" state.
+- **Obvious:** Keep for a file that records this quest and exists nowhere else, and the default deletes. Apply these without asking, and list them in the Step 4 draft.
+- **Not obvious:** every other delete (a durable duplicate, a file that was never used), every Summarize-then-delete and Move out, `.csv` and `.tsv` files, result dumps, any file of 100KB or more, and any file whose fate you can't judge. Bring all of them in one proposal: path, size where it matters, recommended disposition and why. Files whose disposition rests on the same reason are grouped. There is no "undecided" state.
 
-⛔ **Stop** until the user confirms, then apply the confirmed dispositions.
+When no entries are left in `docs/README.md`, delete it, and `docs/` too if it's empty.
+
+⛔ **Stop** only when the proposal has anything in it, until the user confirms; then apply the confirmed dispositions. With nothing to propose, go straight to Step 4.
 
 ---
 
 ## Step 4 — Show the draft
 
 Read the `## Draft additions` section of `close-quest.md`, if there is one, and carry out each item as you build the draft.
+
+The summary is a reference doc a later reader reaches through an index or a link: write it as `reference-docs.md` and `coherence.md` say. Each task in it is a prompt for a later reader: write it as `prompts.md` § Task lines says.
 
 Propose a descriptive kebab-case slug. The final location is `$ROOT/logs/agent-sessions/YYYYMMDD-HHMM-<slug>/`, using the date and time from `started_at` in `session.yml`, converted from UTC to the user's local time. Show the full summary, which is `YYYYMMDD-HHMM-<slug>.md` in that folder:
 
@@ -99,7 +102,8 @@ tldr: "[One sentence, specific enough to be useful out of context]"
 
 ## Tasks
 
-- [ ] [One sentence: what to do, and enough why to understand it without reading this file]
+- [ ] [What to do, where (file and line), the options if it's a decision, how to tell it's done]
+  - [Detail, when the line needs it]
 
 ## Continuing
 
@@ -118,6 +122,7 @@ Omit any section with nothing in it, and omit Continuing when the work is comple
 
 Below the summary, list:
 
+- **Files kept or deleted without asking** in Step 3 (the obvious dispositions), if any.
 - **Tasks to close elsewhere** from Step 2, each with its file, if any.
 - **Supplement applied:** the draft additions you carried out, or "none" when `close-quest.md` has no such section. This shows the user whether the project's additions ran.
 - **To weigh in on:** anything the user might want to weigh in on before closing, such as a question that never got a clear answer, if any. Flag it rather than assume it doesn't matter.

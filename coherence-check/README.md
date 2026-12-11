@@ -4,6 +4,8 @@ Checks that a piece of writing works for a reader who has nothing but the text: 
 
 Works on its own. You don't need the other skills.
 
+Its principles live in `coherence.md` in this folder. Other skills in this repo read that file directly when they write, so a text gets the same principles whether it's being written or checked.
+
 ## How to use it
 
 Ask in your own words; the agent picks it up when your request fits. Or type `/coherence-check` to ask for it by name. What you ask for decides what it does:

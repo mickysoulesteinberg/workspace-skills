@@ -6,7 +6,7 @@ Consumers: `tidy-quest` (every run), and `quest`'s fork mode when writing a new 
 
 ## Opens with context, goal and next step
 
-`current-state.md` should open with the context a fresh agent needs, then the current goal and the next step. That's the first thing a resuming agent sees — it shouldn't have to read the whole file to find out what's actually going on right now. Keep Context short so it doesn't bury the goal and next step.
+`current-state.md` is a prompt for the next agent that resumes the session, and it follows the prompt guidance in the `handoff-prompt` skill's `prompts.md`. It opens with what the work is, in plain words, then the current goal and the next step. The session's own structure (where it was forked from, how sessions relate, its phases) stays out of the opening; where the work came from gets one closing line in Context at most. A resuming agent shouldn't have to read the whole file to find out what's going on right now, so keep Context short. If the next step needs a file read first, Where we are says so beside the step.
 
 ## The promote-or-delete test
 
@@ -57,7 +57,7 @@ Commit hashes, `git diff --stat` counts, and claims like "everything is uncommit
 
 ## Every file and folder is defined
 
-Every file or folder in the session directory needs to be identifiable from inside the directory itself — a subdirectory needs a short README naming what's in it and why. A resuming agent shouldn't have to open every file to find out which ones matter.
+Every file or folder in the session directory needs to be identifiable from inside the directory itself. Every session file other than the four core ones has an entry in `docs/README.md` saying what it is, its owner and when it's useful (`reference-docs.md` in this folder); any other subdirectory needs a short README naming what's in it and why. A resuming agent shouldn't have to open every file to find out which ones matter.
 
 ## One body of work, one home
 
@@ -67,7 +67,7 @@ This failure is invisible from where you're writing: you're looking at one list,
 
 ## Deliverables get their own file
 
-A plan, PRD, or other work product being drafted this session — including its own internal open questions or options — belongs in its own file from the start, not inlined into `current-state.md`. `current-state.md` links to it as a Resource and tracks only session-level status about it ("drafting PRD §2, blocked on X"), never its content. If a section's real content turns out to be a deliverable, that's a curation item on its own — split it out.
+A plan, PRD, or other work product being drafted this session — including its own internal open questions or options — belongs in its own file from the start, not inlined into `current-state.md`. The file gets its `docs/README.md` entry, and `current-state.md` tracks only session-level status about it ("drafting PRD §2, blocked on X"), never its content. If a section's real content turns out to be a deliverable, that's a curation item on its own — split it out.
 
 ## Cite your sources and your basis
 
