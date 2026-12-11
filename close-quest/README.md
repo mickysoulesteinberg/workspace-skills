@@ -22,7 +22,7 @@ Type `/close-quest` in the chat where the quest is open, or give it the quest's 
 
    Each file's entry in `docs/README.md` follows it: it stays for a kept file, goes with a moved file into its new home's index, and is removed for a deleted one.
 3. **You approve the summary** (second stop). The agent shows the full draft: a title, a one-line summary, what was done, open tasks (each written so someone picking it up later can act on it), and the files created and edited. It also lists any tasks elsewhere in your project that this quest finished, offering to mark them done, and flags anything it thinks you might want to weigh in on before the quest closes.
-4. **The agent writes it.** It removes the working notes (`current-state.md`, `session.yml` and `followups.md`), renames the folder from `_current-1102-reorganize-docs` to a dated name like `20261102-0930-reorganize-docs` (full date and time from when the quest started), and writes the summary inside. `timeline.md` stays. Then it marks done the tasks you approved and runs any after-write steps from your settings.
+4. **The agent writes it.** It removes the working notes (`current-state.md` and `followups.md`), renames the folder from `_current-1102-reorganize-docs` to a dated name like `20261102-0930-reorganize-docs` (full date and time from when the quest started), and writes the summary inside. `timeline.md` stays. Then it marks done the tasks you approved and runs any after-write steps from your settings.
 
 Nothing besides the obvious dispositions and the files you confirmed in step 2 changes until you approve the draft in step 3. It doesn't make a git commit unless you or your settings ask for one.
 

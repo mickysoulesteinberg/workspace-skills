@@ -51,7 +51,7 @@ Read `timeline.md` only to resolve a contradiction. Carry an item from `current-
 
 ## Step 3 — Decide what happens to each file
 
-`timeline.md` stays. `session.yml`, `current-state.md`, legacy `session-notes.md` and `followups.md` are replaced by the summary, and Step 5 deletes them, after the draft is approved. Add any files the overrides list as default deletes, and leave out any files they exclude from this step.
+`timeline.md` stays. `current-state.md`, `followups.md`, and an older session's `session.yml` or `session-notes.md` are replaced by the summary, and Step 5 deletes them, after the draft is approved. Add any files the overrides list as default deletes, and leave out any files they exclude from this step.
 
 Each other file in `$SESSION_DIR`, wherever it sits, gets one of these dispositions. Its entry in `$SESSION_DIR/docs/README.md` says what it is; read that index first, then a file itself only when its entry leaves the disposition unclear.
 
@@ -79,7 +79,7 @@ Read the `## Draft additions` section of `close-quest.md`, if there is one, and 
 
 The summary is a reference doc a later reader reaches through an index or a link: write it as `reference-docs.md` and `coherence.md` say. Each task in it is a prompt for a later reader: write it as `prompts.md` § Task lines says.
 
-Propose a descriptive kebab-case slug. The final location is `$ROOT/logs/agent-sessions/YYYYMMDD-HHMM-<slug>/`, using the date and time from `started_at` in `session.yml`, converted from UTC to the user's local time. Show the full summary, which is `YYYYMMDD-HHMM-<slug>.md` in that folder:
+Propose a descriptive kebab-case slug. The final location is `$ROOT/logs/agent-sessions/YYYYMMDD-HHMM-<slug>/`, using the date and time from `started_at` in `current-state.md`'s frontmatter, which is local time with its offset. An older session with no frontmatter has `started_at` in its `session.yml` instead, in UTC: convert it to the user's local time. Show the full summary, which is `YYYYMMDD-HHMM-<slug>.md` in that folder:
 
 ```markdown
 ---
@@ -133,10 +133,10 @@ Below the summary, list:
 
 ## Step 5 — Write
 
-1. Note `session.yml`'s `slug` for item 4, then delete `session.yml`, `current-state.md`, `session-notes.md` and `followups.md` from `$SESSION_DIR`, whichever exist.
-2. Rename `$SESSION_DIR` to the final location. The new name uses the descriptive slug from Step 4, not the slug in `session.yml`.
+1. Note `$SESSION_DIR`'s folder name for item 4, then delete `current-state.md`, `followups.md`, `session.yml` and `session-notes.md` from `$SESSION_DIR`, whichever exist.
+2. Rename `$SESSION_DIR` to the final location. The new name uses the descriptive slug from Step 4, not the session's starting name.
 3. Write the summary into the final location.
-4. **Repoint live forks.** Search every open `$ROOT/logs/agent-sessions/_current-*/session.yml` for a `forked_from` naming this session: the bare slug, or a path ending in `/_current-<slug>`. For each such hit, set its `forked_from` to this session's final location, written as the project's settings say links are written (a path relative to `$ROOT` otherwise), and report it in one line. No hits is the common case; say so in one line.
+4. **Repoint live forks.** Search the frontmatter of every open `$ROOT/logs/agent-sessions/_current-*/current-state.md`, and the `session.yml` of older open sessions, for a `forked_from` naming this session: its old folder name without `_current-`, or a path ending in `/<old folder name>`. For each such hit, set its `forked_from` to this session's final location, changing nothing else in that file, written as the project's settings say links are written (a path relative to `$ROOT` otherwise), and report it in one line. No hits is the common case; say so in one line.
 5. Mark done the tasks elsewhere the user approved, in the project's task format.
 6. Read the `## After write` section of `close-quest.md`, if there is one, and carry out each item.
 

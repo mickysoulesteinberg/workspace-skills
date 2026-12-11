@@ -1,4 +1,4 @@
-<!-- This file is the live truth for this session. Edit sections in place so the whole file stays accurate. Do not append correction notes, agent-to-agent notes, or "update from Agent N" archaeology. Prefer deleting obsolete claims over striking them. Goal stays short — rewrite in place; archaeology belongs in timeline.md. For a history of what changed, see timeline.md — do not read that unless troubleshooting. This file is a prompt for the next agent that resumes the session: if it must read a file before the next step, say so in Where we are, beside that step. A file outside the session folder gets a Resources row; a file inside it gets an entry in docs/README.md. -->
+<!-- This file is the live truth for this session. Edit sections in place so the whole file stays accurate. Do not append correction notes, agent-to-agent notes, or "update from Agent N" archaeology. Prefer deleting obsolete claims over striking them. Goal stays short — rewrite in place; archaeology belongs in timeline.md. For a history of what changed, see timeline.md — do not read that unless troubleshooting. This file is a prompt for the next agent that resumes the session: if it must read a file or invoke a skill before the next step, say so in Where we are, beside that step. The frontmatter at the top (name, start time, the session a fork came from) is written by the bootstrap script and read by close-quest: keep it exactly as it is, including when rewriting the rest of the file. A file outside the session folder gets a Resources row; a file inside it gets an entry in docs/README.md. -->
 
 # Current state
 
@@ -12,7 +12,7 @@
 
 ## Where we are
 
-<!-- Status + next pointer only. Do not restate the ask or DoD here. When the next step is done, suggest which "Come back to" item looks next and ask before starting it. -->
+<!-- Status + next pointer only. Name beside the next step any skill it involves, and the step a skill run is at ("invoke /x first, at Phase 2"). Do not restate the ask or DoD here. When the next step is done, suggest which "Come back to" item looks next and ask before starting it. -->
 
 ## Rules
 

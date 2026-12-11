@@ -90,6 +90,7 @@ The durability pass. Reads nothing, loads no pack, spawns nothing. Works from **
    | is a fact needed to understand the situation — background, a finding, an answered question | `current-state.md` → Context |
    | changes what "done" means | `current-state.md` → Goal / DoD |
    | changes what happens next | `current-state.md` → Where we are |
+   | is a skill a coming step needs, or the step a skill run has reached | `current-state.md` → Where we are, beside that step |
    | is a standing rule for the rest of the session | `current-state.md` → Rules |
    | is a sub-task not to lose | `current-state.md` → Come back to |
    | is content of a thing being written | that deliverable |
@@ -139,7 +140,7 @@ When there is an actual question, give the context needed to answer it and ask i
 
 ## Reconcile
 
-Every session file other than the four core ones (`current-state.md`, `timeline.md`, `followups.md`, `session.yml`) has an entry in `docs/README.md` saying what it is, its owner and when it's useful. `session-files.md` § Where other files go, and § Ownership, define the index and the owner values; `reference-docs.md` says what an entry carries.
+Every session file other than the core ones (`current-state.md`, `timeline.md`, `followups.md`, and an older session's `session.yml`) has an entry in `docs/README.md` saying what it is, its owner and when it's useful. `session-files.md` § Where other files go, and § Ownership, define the index and the owner values; `reference-docs.md` says what an entry carries.
 
 1. **List the session directory** and compare it with `docs/README.md`. Add an entry for each file that lacks one, and remove the entry of a file that's gone.
 2. **Offer to move loose files.** A file at the top of the session directory that is neither a core file nor at a path another skill or the project's settings names belongs in `docs/`. List those files and ask before moving any. Move only what the user agrees to, update its entry, and fix the links to it that you can find in the session directory and in `current-state.md`.
@@ -160,7 +161,8 @@ A bare "does this look right?" does not fix this. It is the same self-report tha
 3. Compare. A next step that is already done, or that points somewhere the recent activity does not support, is a mismatch.
 4. **Mismatch:** surface it concretely — "Goal says next is X; the last few `timeline.md` entries and the newest file in the dir are about Y" — and ask the user to resolve it. Fix `current-state.md` to match their answer.
 5. **Files the next step reads.** For each file Where we are says to read before the next step whose owner is `agent`, check only its **done / in-progress / next** claims against `current-state.md`'s Where we are and Context — not a whole-file skim. Clear contradiction → update the agent-owned file and say so in the report. Ambiguous → ask, same as step 4. No such rows, or clean → one report line; do not interrupt the user.
-6. **No mismatch (steps 1–4) and step 5 clean or skipped:** do not interrupt the user with a routine confirm. Say in one line of the report that Confirm ran and found no mismatch; no question to the user.
+6. **Skills the next step needs.** Check that Where we are names, beside the next step, the skills that step involves (and the step a skill run has reached, when one is in progress), so a resuming agent knows what to invoke. Add any that are missing and say so in the report; ask only when it's unclear which skill applies.
+7. **No mismatch (steps 1–4) and steps 5–6 clean or skipped:** do not interrupt the user with a routine confirm. Say in one line of the report that Confirm ran and found no mismatch; no question to the user.
 
 ## Cold read
 

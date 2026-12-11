@@ -4,19 +4,18 @@ A quick reference so an agent that has loaded only one of `quest` / `tidy-quest`
 
 | File | What it is | Who edits it, how |
 |------|------------|--------------------|
-| `current-state.md` | Live truth. The single file a resuming agent should need. | Edited in place, continuously, by whoever is working the session. Owns Context, Goal, Where we are, Rules, Resources, Come back to. Curated by `tidy-quest`. |
+| `current-state.md` | Live truth. The single file a resuming agent should need. Its frontmatter holds the session's name, start time and, for a fork, the origin's folder. | Edited in place, continuously, by whoever is working the session. Owns Context, Goal, Where we are, Rules, Resources, Come back to. Curated by `tidy-quest`. The frontmatter is the exception: the bootstrap script writes it and `close-quest` reads it, and agents keep it as it is. |
 | `timeline.md` | Permanent, append-only history. Never deleted, at any point in the session's life, by any skill. | Append-only — one dated line per durable change. Never curated, never swept, never edited in place. The one place a *correction* to an earlier claim is a new dated entry, not a rewrite. |
 | `followups.md` | Real work, explicitly **out of scope for finishing in this session** — not this deliverable's own later phases. | Appended to when something is decided "not now." Read by the project's close-out skill, if it has one, folded into the task list of its summary, then deleted. |
-| `session.yml` | The session's name and start time, written by the bootstrap script. | The script writes it; `close-quest` reads it. |
 | *everything else* | Deliverables and working docs the session accumulates — a draft plan, an analysis, a proposal, another skill's output. | **Indexed in `docs/README.md`**, one entry per file, wherever the file sits. See below. |
 
-`current-state.md`, `timeline.md`, `followups.md` and `session.yml` are the four **core files**. They always sit at the top of the session directory and need no index entry.
+`current-state.md`, `timeline.md` and `followups.md` are the three **core files**. They always sit at the top of the session directory and need no index entry. Sessions started before that frontmatter existed hold the same facts in a `session.yml` instead; it counts as a core file too, and nothing writes a new one.
 
 ## Where other files go, and the index
 
 A file whose path another skill or the project's settings names stays at that path. Every other new file goes in the session's `docs/` folder.
 
-Every file other than the core four gets an entry in `docs/README.md`, wherever it sits, when it is first written. The entry says what the file is (and where it came from), its owner, whether it is live or a record, and when it's useful. `reference-docs.md` in this folder says what an entry and the file itself carry. The entry is written in plain words; there is no "read every time" marker. If a resuming agent must read a file before the next step, `current-state.md` says so beside that step.
+Every file other than the core files gets an entry in `docs/README.md`, wherever it sits, when it is first written. The entry says what the file is (and where it came from), its owner, whether it is live or a record, and when it's useful. `reference-docs.md` in this folder says what an entry and the file itself carry. The entry is written in plain words; there is no "read every time" marker. If a resuming agent must read a file before the next step, `current-state.md` says so beside that step.
 
 `current-state.md`'s Resources table lists only things outside the session folder, plus one row pointing at `docs/README.md`.
 

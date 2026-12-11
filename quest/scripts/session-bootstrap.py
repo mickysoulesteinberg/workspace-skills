@@ -1,58 +1,51 @@
 #!/usr/bin/env python3
 """
-Session bootstrap. Claims a working directory at
-<root>/logs/agent-sessions/_current-<slug>/ and writes starting metadata to
-session.yml there. A close-out skill reads that file at session end.
+Session bootstrap for the quest skills. Picks the project a new session goes
+in, prints settings, and creates the session folder
+<root>/logs/agent-sessions/_current-<MMDD>-<name>/ with its starting files.
 
-Invocation: run by the `quest` skill, which decides which project the session
-belongs to and passes that project's root as `--root`. This script never
-guesses the project: without `--root` it exits.
+Modes (run one per call):
 
-Modes:
-- Settings: `--show-settings` prints the project's settings file
-  (<root>/.agents/skill-settings/quest.md) and exits without touching disk.
-  `quest` runs it as soon as it knows the project; `tidy-quest` runs it
-  before its passes.
-- Default: dir is `_current-<MMDD>-<color-animal>/`.
-- Named: `--slug NAME` -> dir is `_current-<MMDD>-<NAME>/` (suffix `-2`,
-  `-3`, … on collision). Lets a session get a descriptive name instead of a
-  random color-animal pair whenever the agent already knows what it's about.
+  --choose-root [--from PATH]
+      Decide which project a new session goes in. The candidate is the git
+      repository containing PATH (default: the current directory), or PATH
+      itself outside a repository. The user-level settings file
+      (~/.agents/skill-settings/quest.md) may list folders in its frontmatter:
+        never:    sessions never go in these folders (or anything inside them)
+        options:  sessions go only in one of these folders
+      Both lists are optional. Prints exactly one result line:
+        ROOT: <path>            use this project
+        ASK: <path> | <path>    ask the user which of these (may be empty)
+      Never touches disk.
 
-Either way session.yml records `name` (NAME, or the color-animal pair) so a
-session can be found by name without parsing the folder name. MMDD is the
-computer's local month and day (no year).
+  --show-settings --root PATH
+      Print the user-level folder lists and the project's settings file
+      (<root>/.agents/skill-settings/quest.md). Never touches disk.
 
-There is no automatic reuse: this script always creates a new dir.
-Continuation is resolved by the calling skill (quest) *before* this script
-ever runs: if the user names an existing `_current-*/` dir to continue, the
-skill uses that dir directly and never calls this script.
+  --root PATH [--slug NAME] [--forked-from PATH] [--allow-same-name]
+      Create the session folder under PATH/logs/agent-sessions/, named
+      `_current-<MMDD>-<NAME>/` (a random color-animal pair without --slug;
+      suffix -2, -3, ... if that folder exists). Seeds `current-state.md` and
+      `timeline.md` from the skill's templates. `current-state.md` starts with
+      frontmatter the skills read later: `name`, `started_at` (local time with
+      its UTC offset) and, for a fork, `forked_from` (the origin's folder,
+      prefixed with its project folder's name, e.g.
+      `my-project/logs/agent-sessions/_current-1103-foo`).
+      If an open session already has the same name, prints `SAME-NAME: <path>`
+      and exits with status 3 without creating anything; rerun with
+      --allow-same-name to create a second one anyway.
 
-Positional args are accepted and ignored (legacy `source` / `computer`
-labels; the environment a session ran in is no longer recorded).
+  --help, -h   Print this text.
 
-Required:
-  --root PATH          Root of the project the session belongs to. The session
-                       dir is created under PATH/logs/agent-sessions/.
+There is no automatic reuse: the quest skill resolves a continuation (a
+session the user names) before it ever calls this script.
 
-Optional args (any order):
-  --help, -h           Print this usage and exit. Never touches disk.
-  --show-settings      Print the project's settings file and exit. Never
-                       touches disk.
-  --slug NAME          Named dir `_current-<MMDD>-<NAME>/`; never reuses.
-  --forked-from PATH   Fork provenance: writes `forked_from: "PATH"` into this
-                       (child) session's session.yml. PATH is the origin
-                       session's folder, prefixed with its project folder's
-                       name (e.g. `my-project/logs/agent-sessions/_current-1103-foo`).
-                       close-quest repoints it when the origin is closed
-                       out and renamed.
-
-Example:
-  python3 session-bootstrap.py --root ~/projects/my-project --show-settings
-
+Examples:
+  python3 session-bootstrap.py --choose-root
+  python3 session-bootstrap.py --show-settings --root ~/projects/my-project
   python3 session-bootstrap.py --root ~/projects/my-project --slug api-cleanup
-
-  python3 session-bootstrap.py --root ~/projects/my-project \
-      --slug fork-skill-patches \
+  python3 session-bootstrap.py --root ~/projects/my-project \\
+      --slug fork-skill-patches \\
       --forked-from my-project/logs/agent-sessions/_current-1103-api-cleanup
 """
 
@@ -60,21 +53,16 @@ from __future__ import annotations
 
 import datetime as dt
 import random
+import subprocess
 import sys
 from pathlib import Path
 
 LOG_ROOT = "logs/agent-sessions"  # single place to change the session log root
 SETTINGS_FILE = ".agents/skill-settings/quest.md"  # project settings, relative to --root
-STALE_HOURS = 24  # warn about _current-*/ dirs older than this
+USER_SETTINGS = Path.home() / ".agents/skill-settings/quest.md"  # user-level settings
+EXIT_SAME_NAME = 3
 
-# Flags earlier versions accepted. Each is ignored with a warning, and its value
-# is skipped so it can't be misread.
-RETIRED_FLAGS = {
-    "--plan-slug": "plan rollouts are no longer supported",
-    "--ticket-key": "pass the key as --slug; the project's settings file says how keys are named",
-}
-
-# Word lists for readable session IDs (color + animal)
+# Word lists for readable session names (color + animal)
 COLORS = [
     "amber", "azure", "black", "blue", "bronze", "brown", "coral", "cream",
     "crimson", "cyan", "gold", "green", "grey", "indigo", "ivory", "jade",
@@ -94,40 +82,206 @@ ANIMALS = [
 ]
 
 
+def say(msg: str) -> None:
+    sys.stdout.write(f"[session-bootstrap] {msg}\n")
+
+
+def flag_value(argv: list[str], flag: str) -> str | None:
+    """Return the value after `flag`, or None when the flag is absent."""
+    if flag in argv:
+        i = argv.index(flag)
+        if i + 1 < len(argv) and not argv[i + 1].startswith("--"):
+            return argv[i + 1].strip()
+        sys.exit(f"[session-bootstrap] {flag} needs a value")
+    return None
+
+
 def resolve_root(argv: list[str]) -> Path:
     """Return the project root passed as `--root PATH`. Exits if missing or not a dir."""
-    if "--root" in argv:
-        i = argv.index("--root")
-        if i + 1 < len(argv):
-            root = Path(argv[i + 1]).expanduser().resolve()
-            if root.is_dir():
-                return root
-            sys.exit(f"[session-bootstrap] --root is not a directory: {root}")
-    sys.exit("[session-bootstrap] missing --root PATH (the project the session belongs to)")
+    value = flag_value(argv, "--root")
+    if value is None:
+        sys.exit(
+            "[session-bootstrap] missing --root PATH (the project the session "
+            "belongs to; run --choose-root to pick it)"
+        )
+    root = Path(value).expanduser().resolve()
+    if not root.is_dir():
+        sys.exit(f"[session-bootstrap] --root is not a directory: {root}")
+    return root
+
+
+# --- Frontmatter (no PyYAML dependency) ------------------------------------
+
+
+def unquote(value: str) -> str:
+    """Strip one level of YAML double or single quotes, undoing \\ escapes."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        out: list[str] = []
+        i = 1
+        while i < len(value) - 1:
+            if value[i] == "\\" and i + 1 < len(value) - 1:
+                out.append(value[i + 1])
+                i += 2
+                continue
+            out.append(value[i])
+            i += 1
+        return "".join(out)
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        return value[1:-1]
+    return value
+
+
+def read_frontmatter(path: Path) -> dict[str, str | list[str] | None]:
+    """Read the `---` block at the top of a file: `key: value` scalars and
+    block lists (`key:` followed by `  - item` lines). Returns {} when the file
+    has none. Exits with a message on a line it can't read, so a typo in a
+    settings file is reported rather than silently ignored.
+    """
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    if not lines or lines[0].strip() != "---":
+        return {}
+    data: dict[str, str | list[str] | None] = {}
+    current_list: list[str] | None = None
+    for n, line in enumerate(lines[1:], start=2):
+        if line.strip() == "---":
+            return data
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        stripped = line.strip()
+        if stripped.startswith("- ") and current_list is not None:
+            current_list.append(unquote(stripped[2:]))
+            continue
+        if ":" in line and not line[0].isspace():
+            key, _, rest = line.partition(":")
+            rest = rest.strip()
+            if rest == "":
+                current_list = []
+                data[key.strip()] = current_list
+            elif rest.startswith("["):
+                sys.exit(
+                    f"[session-bootstrap] {path}:{n}: write `{key.strip()}` as a "
+                    "list with one `  - item` line per entry, not [a, b]"
+                )
+            else:
+                current_list = None
+                data[key.strip()] = None if rest == "null" else unquote(rest)
+            continue
+        sys.exit(f"[session-bootstrap] {path}:{n}: can't read this frontmatter line: {line!r}")
+    sys.exit(f"[session-bootstrap] {path}: frontmatter has no closing `---`")
+
+
+def yaml_double_quoted(value: str) -> str:
+    """Escape a string for a YAML double-quoted scalar."""
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return f'"{escaped}"'
+
+
+# --- Choosing the project ---------------------------------------------------
+
+
+def as_path(value: str) -> Path:
+    return Path(value).expanduser().resolve()
+
+
+def is_within(path: Path, folder: Path) -> bool:
+    return path == folder or folder in path.parents
+
+
+def repo_root(path: Path) -> Path:
+    """The git repository containing `path`, else `path` itself."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        return Path(out).resolve() if out else path
+    except (OSError, subprocess.CalledProcessError):
+        return path
+
+
+def user_lists() -> tuple[list[Path], list[Path]]:
+    """Return (never, options) from the user-level settings file."""
+    data = read_frontmatter(USER_SETTINGS)
+    lists: dict[str, list[Path]] = {}
+    for key in ("never", "options"):
+        raw = data.get(key) or []
+        if isinstance(raw, str):
+            raw = [raw]
+        lists[key] = [as_path(v) for v in raw if v]
+    never = lists["never"]
+    options: list[Path] = []
+    for p in lists["options"]:
+        if any(is_within(p, n) for n in never):
+            say(f"note: {p} is on both lists; treating it as never")
+        elif not p.is_dir():
+            say(f"note: option {p} doesn't exist; skipping it")
+        else:
+            options.append(p)
+    return never, options
+
+
+def choose_root(argv: list[str]) -> int:
+    start = flag_value(argv, "--from")
+    start_path = as_path(start) if start else Path.cwd().resolve()
+    candidate: Path | None = repo_root(start_path)
+    never, options = user_lists()
+
+    if candidate is not None and any(is_within(candidate, n) for n in never):
+        say(f"{candidate} is on the never list")
+        candidate = None
+
+    if options:
+        if candidate is not None:
+            for opt in options:
+                if is_within(candidate, opt):
+                    sys.stdout.write(f"ROOT: {opt}\n")
+                    return 0
+        if len(options) == 1:
+            sys.stdout.write(f"ROOT: {options[0]}\n")
+            return 0
+        sys.stdout.write("ASK: " + " | ".join(str(o) for o in options) + "\n")
+        return 0
+
+    if candidate is None:
+        sys.stdout.write("ASK: \n")
+        say("no allowed folder to offer; ask the user where the session should go")
+        return 0
+    sys.stdout.write(f"ROOT: {candidate}\n")
+    return 0
 
 
 def show_settings(ws: Path) -> None:
-    """Print the project's settings file, or say there isn't one."""
+    """Print the user-level folder lists and the project's settings file."""
+    never, options = user_lists()
+    if never or options:
+        say(f"User-level folder lists ({USER_SETTINGS}):")
+        sys.stdout.write("  never: " + (", ".join(map(str, never)) or "(none)") + "\n")
+        sys.stdout.write("  options: " + (", ".join(map(str, options)) or "(none)") + "\n")
     path = ws / SETTINGS_FILE
     if not path.is_file():
-        sys.stdout.write(
-            f"[session-bootstrap] No project settings ({SETTINGS_FILE}); "
-            "using quest's defaults.\n"
-        )
+        say(f"No project settings ({SETTINGS_FILE}); using quest's defaults.")
         return
-    sys.stdout.write(
-        f"[session-bootstrap] Project settings from {SETTINGS_FILE}. Apply them: they "
-        "override quest's and tidy-quest's defaults, and the project's AGENTS.md on "
-        "anything about sessions.\n"
-        "----- begin settings -----\n"
+    say(
+        f"Project settings from {SETTINGS_FILE}. Apply them: they override "
+        "quest's and tidy-quest's defaults, and the project's AGENTS.md on "
+        "anything about sessions."
     )
+    sys.stdout.write("----- begin settings -----\n")
     text = path.read_text(encoding="utf-8")
     sys.stdout.write(text if text.endswith("\n") else text + "\n")
     sys.stdout.write("----- end settings -----\n")
 
 
-def now_iso() -> str:
-    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
+# --- Creating a session -----------------------------------------------------
+
+
+def now_local_iso() -> str:
+    """Local time with its UTC offset, e.g. 2026-12-11T14:05:00-0800."""
+    return dt.datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%S%z")
 
 
 def random_word_pair() -> str:
@@ -139,231 +293,122 @@ def mmdd_local() -> str:
     return dt.datetime.now().strftime("%m%d")
 
 
-def find_stale_current_dirs(log_root: Path) -> list[Path]:
-    if not log_root.exists():
-        return []
-    cutoff = dt.datetime.now().timestamp() - STALE_HOURS * 3600
-    return [
-        p for p in log_root.glob("_current-*")
-        if p.is_dir() and p.stat().st_mtime < cutoff
-    ]
+def session_name(folder: Path) -> str:
+    """A session's name: current-state.md frontmatter, else an older session's
+    session.yml, else the folder name without `_current-MMDD-`."""
+    name = read_frontmatter(folder / "current-state.md").get("name")
+    if not name:
+        name = read_frontmatter_like_yml(folder / "session.yml").get("name")
+    if isinstance(name, str) and name:
+        return name
+    parts = folder.name.split("-", 2)
+    return parts[2] if len(parts) == 3 else folder.name
 
 
-def read_yaml_field(path: Path, field: str) -> str | None:
-    """Extract a single scalar field from flat session.yml (quoted or bare)."""
+def read_frontmatter_like_yml(path: Path) -> dict[str, str | None]:
+    """Read flat `key: value` lines from an older session's session.yml."""
     try:
-        text = path.read_text(encoding="utf-8")
+        lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
-        return None
-    prefix = f"{field}:"
-    for line in text.splitlines():
-        if not line.startswith(prefix):
-            continue
-        rest = line[len(prefix) :].lstrip()
-        if not rest or rest == "null":
-            return None
-        if rest[0] == '"':
-            out: list[str] = []
-            i = 1
-            while i < len(rest):
-                ch = rest[i]
-                if ch == "\\" and i + 1 < len(rest):
-                    out.append(rest[i + 1])
-                    i += 2
-                    continue
-                if ch == '"':
-                    break
-                out.append(ch)
-                i += 1
-            return "".join(out)
-        return rest
-    return None
+        return {}
+    out: dict[str, str | None] = {}
+    for line in lines:
+        key, sep, rest = line.partition(":")
+        if sep and not line[0].isspace():
+            rest = rest.strip()
+            out[key.strip()] = None if rest in ("", "null") else unquote(rest)
+    return out
 
 
 def find_open_session_dirs(log_root: Path) -> list[Path]:
-    """Return open `_current-*/` dirs that have a session.yml.
-
-    Used only for the informational FYI listing at bootstrap time -- sessions
-    are never auto-reused.
-    """
+    """Open `_current-*/` session folders (with current-state.md, or an older
+    session's session.yml)."""
     if not log_root.exists():
         return []
-    return [
+    return sorted(
         p for p in log_root.glob("_current-*")
-        if p.is_dir() and (p / "session.yml").exists()
-    ]
+        if p.is_dir() and ((p / "current-state.md").exists() or (p / "session.yml").exists())
+    )
 
 
 def unique_named_session_dir(log_root: Path, mmdd: str, name: str) -> tuple[Path, str]:
-    """Return (dir, slug) for a new named session.
-
-    First try MMDD-NAME; if `_current-MMDD-NAME/` exists, suffix -2, -3, …
-    Never reuses or overwrites an existing dir.
-    """
+    """Return (dir, folder slug) for a new session: MMDD-NAME, or MMDD-NAME-2,
+    -3, ... when that folder exists. Never reuses an existing folder."""
     base = f"{mmdd}-{name}"
     slug = base
     n = 2
-    while True:
-        candidate = log_root / f"_current-{slug}"
-        if not candidate.exists():
-            return candidate, slug
+    while (log_root / f"_current-{slug}").exists():
         slug = f"{base}-{n}"
         n += 1
+    return log_root / f"_current-{slug}", slug
 
 
-def parse_extra_args(args: list[str]) -> tuple[str | None, str | None]:
-    """Parse flags from args.
-
-    Returns: (custom_slug, forked_from)
-      custom_slug -- str from --slug, or None
-      forked_from -- str from --forked-from, or None
-
-    Retired flags (RETIRED_FLAGS) print a warning and skip their value. Other
-    unknown flags are ignored (forward-compatible). `--help`/`-h` and
-    `--show-settings` are handled by the caller before this function runs.
-    """
-    custom_slug: str | None = None
-    forked_from: str | None = None
-    i = 0
-    while i < len(args):
-        if args[i] == "--slug" and i + 1 < len(args):
-            custom_slug = args[i + 1].strip()
-            i += 2
-        elif args[i] == "--forked-from" and i + 1 < len(args):
-            forked_from = args[i + 1].strip()
-            i += 2
-        elif args[i] in RETIRED_FLAGS:
-            sys.stdout.write(
-                f"[session-bootstrap] WARNING: {args[i]} is retired and was ignored "
-                f"({RETIRED_FLAGS[args[i]]}).\n"
-            )
-            i += 2
-        else:
-            i += 1
-    return custom_slug, forked_from
-
-
-def yaml_double_quoted(value: str) -> str:
-    """Escape a string for a YAML double-quoted scalar."""
-    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-    return f'"{escaped}"'
-
-
-def write_session_yaml(path: Path, data: dict) -> None:
-    """Hand-rolled YAML (no PyYAML dep). Handles str and None values."""
-    lines = []
-    for key, value in data.items():
-        if value is None:
-            lines.append(f"{key}: null")
-        else:
-            lines.append(f"{key}: {yaml_double_quoted(str(value))}")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def seed_continuity_files(ws: Path, session_dir: Path) -> None:
-    """Seed current-state.md + timeline.md from this skill's own templates if missing."""
-    # The templates sit in the skill folder, next to this script's folder.
+def seed_files(ws: Path, session_dir: Path, frontmatter: dict[str, str]) -> None:
+    """Write current-state.md (frontmatter + template) and timeline.md from
+    this skill's templates, which sit next to this script's folder."""
     templates = Path(__file__).resolve().parent.parent / "references"
     for name in ("current-state.md", "timeline.md"):
-        dest = session_dir / name
-        if dest.exists():
-            continue
         src = templates / name
-        if src.is_file():
-            dest.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
-            sys.stdout.write(
-                f"[session-bootstrap] Seeded {dest.relative_to(ws)}\n"
-            )
-        else:
-            sys.stdout.write(
-                f"[session-bootstrap] WARNING: missing template {src}; "
-                f"did not seed {name}\n"
-            )
+        if not src.is_file():
+            say(f"WARNING: missing template {src}; did not seed {name}")
+            continue
+        text = src.read_text(encoding="utf-8")
+        if name == "current-state.md":
+            head = ["---"] + [f"{k}: {yaml_double_quoted(v)}" for k, v in frontmatter.items()] + ["---", ""]
+            text = "\n".join(head) + text
+        dest = session_dir / name
+        dest.write_text(text, encoding="utf-8")
+        say(f"Seeded {dest.relative_to(ws)}")
+
+
+def create_session(argv: list[str]) -> int:
+    ws = resolve_root(argv)
+    custom_slug = flag_value(argv, "--slug")
+    forked_from = flag_value(argv, "--forked-from")
+    name = custom_slug or random_word_pair()
+
+    log_root = ws / LOG_ROOT
+    others = find_open_session_dirs(log_root)
+    same = [p for p in others if session_name(p).lower() == name.lower()]
+    if same and "--allow-same-name" not in argv:
+        for p in same:
+            sys.stdout.write(f"SAME-NAME: {p.relative_to(ws)}\n")
+        say(
+            "an open session already has this name; nothing was created. Offer "
+            "to continue it, or rerun with --allow-same-name for a second one."
+        )
+        return EXIT_SAME_NAME
+
+    log_root.mkdir(parents=True, exist_ok=True)
+    session_dir, slug = unique_named_session_dir(log_root, mmdd_local(), name)
+    session_dir.mkdir(parents=True)
+
+    frontmatter = {"name": name, "started_at": now_local_iso()}
+    if forked_from:
+        frontmatter["forked_from"] = forked_from
+    seed_files(ws, session_dir, frontmatter)
+
+    if others:
+        say("FYI: other open sessions (not reused; a new session was created):")
+        for p in others:
+            sys.stdout.write(f"  {p.relative_to(ws)}\n")
+
+    say(f"Active session: {session_dir.relative_to(ws)}/")
+    say(f'Session ID: {slug}. Tell the user the session ID is "{slug}".')
+    return 0
 
 
 def main() -> int:
-    # --help/-h first, before anything else touches disk (resolve_root() is a
-    # pure path resolution and doesn't write, but the mkdir() below does).
     argv = sys.argv[1:]
-    if "--help" in argv or "-h" in argv:
+    if not argv or "--help" in argv or "-h" in argv:
         sys.stdout.write(__doc__ or "")
         return 0
-
-    ws = resolve_root(argv)
+    if "--choose-root" in argv:
+        return choose_root(argv)
     if "--show-settings" in argv:
-        show_settings(ws)
+        show_settings(resolve_root(argv))
         return 0
-
-    agent_sessions = ws / LOG_ROOT
-    agent_sessions.mkdir(parents=True, exist_ok=True)
-
-    # Parse argv: --slug and/or --forked-from.
-    # Leading positionals are legacy `source` / `computer` labels -- still
-    # accepted from older call sites so they don't get misread as flags, but
-    # discarded: the environment a session ran in is no longer recorded.
-    while argv and not argv[0].startswith("--"):
-        argv.pop(0)
-    custom_slug, forked_from = parse_extra_args(argv)
-
-    stale = find_stale_current_dirs(agent_sessions)
-    if stale:
-        sys.stdout.write(f"[session-bootstrap] Stale _current-*/ dirs (>{STALE_HOURS}h):\n")
-        for p in stale:
-            sys.stdout.write(f"  {p.relative_to(ws)}\n")
-        sys.stdout.write("[session-bootstrap] Close out or delete when you get a chance.\n")
-
-    # Sessions are never auto-reused here. Continuation is resolved by the
-    # calling skill (quest) before it ever invokes this script -- if the user
-    # named an existing dir, the skill uses it directly and skips bootstrap
-    # entirely. This always creates. Both paths use unique_named_session_dir
-    # so same-day collisions get -2, -3, … (likelier under MMDD than HHMM).
-    mmdd = mmdd_local()
-    if custom_slug:
-        name = custom_slug
-    else:
-        name = random_word_pair()
-    session_dir, slug = unique_named_session_dir(agent_sessions, mmdd, name)
-    if slug != f"{mmdd}-{name}":
-        sys.stdout.write(
-            f"[session-bootstrap] slug collision: using {session_dir.name}/ "
-            f"(left _current-{mmdd}-{name}/ untouched)\n"
-        )
-
-    others = find_open_session_dirs(agent_sessions)
-    if others:
-        sys.stdout.write(
-            "[session-bootstrap] FYI -- other open _current-*/ dir(s) already exist "
-            "(not reused; sessions are always new):\n"
-        )
-        for p in others:
-            p_slug = read_yaml_field(p / "session.yml", "slug") or p.name
-            sys.stdout.write(f"  {p.relative_to(ws)} (slug={p_slug})\n")
-
-    session_dir.mkdir(parents=True, exist_ok=True)
-    seed_continuity_files(ws, session_dir)
-
-    # --- Write session.yml ---
-    data: dict = {
-        "slug": slug,
-        "name": name,
-        "kind": "adhoc",
-        "started_at": now_iso(),
-    }
-    if forked_from:
-        data["forked_from"] = forked_from
-
-    write_session_yaml(session_dir / "session.yml", data)
-
-    rel = session_dir.relative_to(ws)
-    sys.stdout.write(
-        f"[session-bootstrap] Active session: {rel}/\n"
-        "[session-bootstrap] Drop session-scoped artifacts here.\n"
-        f"[session-bootstrap] Session ID: {slug}\n"
-        f'[session-bootstrap] Claude: tell the user the session ID is "{slug}". '
-        "Do not ask about renaming the session dir.\n"
-    )
-
-    return 0
+    return create_session(argv)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,11 @@ Consumers: `tidy-quest` (every run), and `quest`'s fork mode when writing a new 
 
 ## Opens with context, goal and next step
 
-`current-state.md` is a prompt for the next agent that resumes the session, and it follows the prompt guidance in the `handoff-prompt` skill's `prompts.md`. It opens with what the work is, in plain words, then the current goal and the next step. The session's own structure (where it was forked from, how sessions relate, its phases) stays out of the opening; where the work came from gets one closing line in Context at most. A resuming agent shouldn't have to read the whole file to find out what's going on right now, so keep Context short. If the next step needs a file read first, Where we are says so beside the step.
+`current-state.md` is a prompt for the next agent that resumes the session, and it follows the prompt guidance in the `handoff-prompt` skill's `prompts.md`. It opens with what the work is, in plain words, then the current goal and the next step. The session's own structure (where it was forked from, how sessions relate, its phases) stays out of the opening; where the work came from gets one closing line in Context at most. A resuming agent shouldn't have to read the whole file to find out what's going on right now, so keep Context short. If the next step needs a file read or a skill invoked first, Where we are says so beside the step.
+
+## The frontmatter stays as it is
+
+The `---` block at the top of `current-state.md` (name, start time, the origin of a fork) is written by the bootstrap script and read by `close-quest`. A whole-file rewrite keeps it exactly as it is.
 
 ## The promote-or-delete test
 
@@ -21,7 +25,9 @@ For every item: **could this still change future work in this session?**
 
 **Log the outcome to `timeline.md`** — both branches. One dated line per touch for a single-item update; one dated block per sweep for a whole-file pass, not one line per item. Deletes matter more here than promotions: a promoted fact is still sitting in Context or Rules where a reader can question it, but a deletion leaves nothing behind, so a reader can't know to ask. Record what was removed and the basis for removing it, not just that something was. Name it the way it's named everywhere else in the session — a stray reference to X is only resolvable against a log that says "X" in the same words, and "narrowed scope per the morning's discussion" is unsearchable by whoever is holding the stray token. This is not the downgrade the rule above bans: that ban is about keeping a hedged remnant in `current-state.md`, where it competes with live truth. An append-only file nobody opens unless they're troubleshooting doesn't do that.
 
-**A dropped scope isn't promotable.** "We're no longer doing X" is not current truth, it's the absence of one. Remove every reference to X from `current-state.md` and log the drop — don't promote it into Context on the grounds that it "prevents future work," which is the softening instinct wearing a promotion badge. The one exception is a live carve-out: where a positive scope statement would otherwise read as including X, "scope is XYZ, excluding X" is current truth and stays. The phrasing is the test — a property of the current scope stays, a record of a past choice goes to the timeline.
+**A dropped scope isn't promotable.** "We're no longer doing X" is not current truth, it's the absence of one. Remove every reference to X from `current-state.md` and log the drop — don't promote it into Context on the grounds that it "prevents future work," which is the softening instinct wearing a promotion badge.
+
+**State what the session does, not what it doesn't.** Goal, Where we are and Rules say what this session does. Don't name work that is out of scope, whether it was dropped, forked into another session, or never part of the work: naming X to exclude it puts X in front of the next agent, who then thinks and talks about it. When a scope statement would read as including X, reword it so it covers only what this session does. The one exception: when the stated scope would clearly lead an agent to do X and doing X would cause harm, such as editing files another session is changing, say so once, in Rules.
 
 ## Sweep for what a new decision makes moot
 
@@ -57,7 +63,7 @@ Commit hashes, `git diff --stat` counts, and claims like "everything is uncommit
 
 ## Every file and folder is defined
 
-Every file or folder in the session directory needs to be identifiable from inside the directory itself. Every session file other than the four core ones has an entry in `docs/README.md` saying what it is, its owner and when it's useful (`reference-docs.md` in this folder); any other subdirectory needs a short README naming what's in it and why. A resuming agent shouldn't have to open every file to find out which ones matter.
+Every file or folder in the session directory needs to be identifiable from inside the directory itself. Every session file other than the core files has an entry in `docs/README.md` saying what it is, its owner and when it's useful (`reference-docs.md` in this folder); any other subdirectory needs a short README naming what's in it and why. A resuming agent shouldn't have to open every file to find out which ones matter.
 
 ## One body of work, one home
 

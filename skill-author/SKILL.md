@@ -12,10 +12,12 @@ Conventions for drafting skills — folders with a `SKILL.md` that Claude loads 
 
 ## Writing the instructions
 
-A skill is a prompt: an agent with none of your conversation follows it. Write the body text of every skill and its reference files following two guidance files, and read both in full before drafting:
+A skill is a prompt: an agent with none of your conversation follows it. Write the body text of every skill and its reference files following two guidance files. Read both in full before drafting, and check the finished draft against them:
 
 - `prompts.md` in the `handoff-prompt` skill folder, beside this one (`${CLAUDE_SKILL_DIR}/../handoff-prompt/prompts.md`): what a text an agent acts on has to carry.
 - `coherence.md` in the `coherence-check` skill folder, beside this one (`${CLAUDE_SKILL_DIR}/../coherence-check/coherence.md`): whether any text makes sense to its reader, including one term per concept.
+
+**When the draft is done,** check `SKILL.md` and every file in `references/` against both files, and fix what they find in place, so each file works for an agent that has nothing but that file. Then say in your hand-off that the check ran and what it changed. A skill handed over without this check isn't finished.
 
 One rule is specific to skills:
 
@@ -53,6 +55,15 @@ Claude Code accepts more fields than these; its skills documentation (code.claud
 
 ---
 
+## Subagents and always-loaded rules
+
+Most skills need neither: they run when invoked by name or picked up from their description. Use one of these only for the case it fits, never by default.
+
+- **A subagent:** a skill, or one step of it, can run in a subagent when its work would fill the conversation with reading that comes back as a short answer. Never for work that needs the user partway through.
+- **An always-loaded rule:** a line in the instructions the agent always loads (such as `AGENTS.md` or `CLAUDE.md`) naming a skill and when to use it helps only when the skill must run every time and its description alone isn't getting it picked.
+
+---
+
 ## Body structure
 
 `SKILL.md` holds the steps, the stops (points where the skill pauses for the user), and pointers to `references/`. Detail needed only on some runs lives in `references/`, loaded only when needed.
@@ -63,7 +74,7 @@ my-skill/
 ├── guidance.md       ← optional: guidance other skills also read (see Where content goes)
 ├── references/       ← detail loaded on demand
 │   └── phase-name.md
-└── scripts/          ← executed, never loaded as context
+└── scripts/          ← usually run, not read
 ```
 
 - **Link every reference file directly from `SKILL.md`**, saying what it contains and when to load it. Claude may read only part of a file it reaches through another reference file, so keep references one level deep.
@@ -71,12 +82,14 @@ my-skill/
 
 ### Scripts
 
-`scripts/` is execute-only. When adding a helper:
+Scripts in `scripts/` are usually run rather than read. When an agent should read one, for example to see exactly what a check does, `SKILL.md` says so. When adding a helper:
 
 - Prefer **argparse**, with a module docstring (or a usage block at the top) saying what the script does and how to run it.
 - Run it through the project's own Python entrypoint (a wrapper script, pipenv, uv, and so on) if it has one — not bare `python`.
 - Reuse an existing shared helper when one exists. Otherwise copy just the part of it you need into the skill's `scripts/`, and note where it came from.
 - Call skill scripts directly, without another wrapper script around them.
+- Name a skill's own script as `${CLAUDE_SKILL_DIR}/scripts/<script>` in `SKILL.md`, so the path works wherever the skill is installed. Reference files name it in plain words, because the variable is filled in only in `SKILL.md`.
+- Have the script fail with a specific message that says what went wrong and what to do, since the agent can't ask it what it meant. Comment on why any fixed value (a limit, a cutoff) was chosen.
 
 ---
 
@@ -121,9 +134,3 @@ If none of these apply, leave the skill long. A split that gets loaded on every 
 4. **Fix every caller** the search found, not just the retired skill's own files. Cross-references sit in other skills' routing tables and `references/` files, and nothing links back from those.
 5. Delete the skill folder entirely — no deprecated stub.
 6. Re-run the search from step 3 and confirm nothing still tells an agent to invoke the old name.
-
----
-
-## Before finishing
-
-Check `SKILL.md` and every file in `references/` against `prompts.md` and `coherence.md` (see Writing the instructions), and fix what they find in place, so each file works for an agent that has nothing but that file.

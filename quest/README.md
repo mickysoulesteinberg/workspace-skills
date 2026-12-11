@@ -16,7 +16,7 @@ You can also ask in your own words ("let's make this a quest"), and the agent ma
 
 The agent creates `logs/agent-sessions/_current-<MMDD>-<name>/` in your project (month and day of the start), names it after the topic when that's clear (or a random two-word name when it isn't), and tells you the name. It writes the goal into `current-state.md` and carries on with the work.
 
-If you have several projects open, the agent puts the folder in the project the work belongs to and tells you which one it picked.
+The folder goes in the project you're working in, and the agent tells you which one. You can rule folders out, or limit quests to a few, with [settings](../docs/settings.md).
 
 ## Pick a quest back up
 
@@ -35,8 +35,7 @@ Plain `/quest` with no name always starts a new quest, even when one is already 
 
 | File | What it holds |
 |------|---------------|
-| `session.yml` | The quest's name and when it started |
-| `current-state.md` | Where things stand now: background, the goal, the next step, rules you've set for this work, a short list of smaller things to come back to, and a table of the files that matter. The agent rewrites it as things change |
+| `current-state.md` | The quest's name and start time at the top, then where things stand now: background, the goal, the next step, rules you've set for this work, a short list of smaller things to come back to, and a table of the files that matter. The agent rewrites it as things change |
 | `timeline.md` | One dated line for each decision or milestone. Lines are only ever added |
 | `docs/` | Drafts, query results, notes you ask it to keep, and any other files the work produces, with a `README.md` saying what each one is and when it's useful. Files another skill writes by name stay where that skill puts them, and still get a line in the README |
 | `followups.md` | Real work that came up but is outside this quest altogether. Later steps of this quest's own work go in `current-state.md` instead. Only created when needed |
@@ -50,6 +49,6 @@ When a side topic deserves its own quest, say so mid-chat: "split this off into 
 ## Things to know
 
 - **Notes go to the folder, not to the agent's memory.** "Remember this" while a quest is open writes it into the session folder.
-- **Settings.** A project can change how quests are named and found. See [settings](../docs/settings.md).
+- **Settings.** You can choose which folders quests go in, and a project can change how quests are named and found. Type `/skill-settings`, or see [settings](../docs/settings.md).
 - **Needs Python.** `quest` runs a small script to create the folder, so `python3` must be installed.
 - **Needs two more skills.** `quest` writes its notes following guidance in [`coherence-check`](../coherence-check/README.md) and [`handoff-prompt`](../handoff-prompt/README.md), so install them beside it.
