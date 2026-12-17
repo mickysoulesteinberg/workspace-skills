@@ -17,7 +17,7 @@ Frontmatter is the `---` block at the very top of the file. A list there is writ
 | Setting | Level and place | What it changes | Default |
 |---------|-----------------|-----------------|---------|
 | `never` | User, frontmatter list of folders | A new quest never goes in these folders or anything inside them | No folder is ruled out |
-| `options` | User, frontmatter list of folders | A new quest goes only in one of these: the current project when it's inside one of them; otherwise the only option, or the user picks when there are several | Any folder |
+| `options` | User, frontmatter list of folders | A new quest goes only in one of these: the current project when it's inside one of them; otherwise the only one open in the conversation, or the user picks among the open ones (among all of them when none is open) | Any folder |
 | The user | Project `quest.md`, prose | Who the user is, so summaries refer to them correctly | Not named |
 | Naming | Project `quest.md`, prose | How a new quest is named, e.g. after a ticket key in the first message | A short name from the topic |
 | Links | Project `quest.md`, prose | How notes link to other files, e.g. `[[file-name]]` | Paths relative to the project |

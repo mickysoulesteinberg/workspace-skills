@@ -6,14 +6,17 @@ in, prints settings, and creates the session folder
 
 Modes (run one per call):
 
-  --choose-root [--from PATH]
+  --choose-root [--from PATH] [--open PATH [PATH ...]]
       Decide which project a new session goes in. The candidate is the git
       repository containing PATH (default: the current directory), or PATH
       itself outside a repository. The user-level settings file
       (~/.agents/skill-settings/quest.md) may list folders in its frontmatter:
         never:    sessions never go in these folders (or anything inside them)
         options:  sessions go only in one of these folders
-      Both lists are optional. Prints exactly one result line:
+      Both lists are optional. --open names the folders open in this
+      conversation; when the candidate isn't inside an option, only options
+      that are open (or inside or around an open folder) are offered, and all
+      options are offered when none is open. Prints exactly one result line:
         ROOT: <path>            use this project
         ASK: <path> | <path>    ask the user which of these (may be empty)
       Never touches disk.
@@ -94,6 +97,20 @@ def flag_value(argv: list[str], flag: str) -> str | None:
             return argv[i + 1].strip()
         sys.exit(f"[session-bootstrap] {flag} needs a value")
     return None
+
+
+def flag_values(argv: list[str], flag: str) -> list[str] | None:
+    """Return every value after `flag` up to the next `--` flag, or None when absent."""
+    if flag not in argv:
+        return None
+    i = argv.index(flag) + 1
+    values: list[str] = []
+    while i < len(argv) and not argv[i].startswith("--"):
+        values.append(argv[i].strip())
+        i += 1
+    if not values:
+        sys.exit(f"[session-bootstrap] {flag} needs at least one value")
+    return values
 
 
 def resolve_root(argv: list[str]) -> Path:
@@ -240,6 +257,17 @@ def choose_root(argv: list[str]) -> int:
                 if is_within(candidate, opt):
                     sys.stdout.write(f"ROOT: {opt}\n")
                     return 0
+        open_values = flag_values(argv, "--open")
+        if open_values is not None:
+            open_dirs = [as_path(v) for v in open_values if v]
+            open_options = [
+                o for o in options
+                if any(is_within(o, d) or is_within(d, o) for d in open_dirs)
+            ]
+            if open_options:
+                options = open_options
+            else:
+                say("note: no option is open in this conversation; offering all of them")
         if len(options) == 1:
             sys.stdout.write(f"ROOT: {options[0]}\n")
             return 0

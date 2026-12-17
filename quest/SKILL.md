@@ -43,13 +43,13 @@ The order, each part described below:
 3. **The invocation names an existing session** by name: resume it (**Continuation by name**).
 4. **Otherwise**, create a new session (**New session path**).
 
-**Which project.** Call the project the session goes in `$ROOT`; sessions go under `$ROOT/logs/agent-sessions/`. A continuation path settles it (below). Otherwise run, from the conversation's working directory:
+**Which project.** Call the project the session goes in `$ROOT`; sessions go under `$ROOT/logs/agent-sessions/`. A continuation path settles it (below). Otherwise run, from the conversation's working directory, passing with `--open` every working directory of this conversation (the primary one and any additional ones):
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/session-bootstrap.py --choose-root
+python3 ${CLAUDE_SKILL_DIR}/scripts/session-bootstrap.py --choose-root --open "<dir>" ["<dir>" ...]
 ```
 
-It prints one result line. `ROOT: <path>` is the project: use it. Outside a git repository it starts from the working directory itself; if it exits with an error instead, show the error and ask the user where the session should go. `ASK: <paths>` means the user's settings rule out the current folder or leave a choice: ask the user which of the listed folders to use, or where the session should go when none is listed. Follow the result rather than judging the project yourself; state which project it is. The script starts from the git repository containing the working directory and applies the optional `never` and `options` folder lists in the user's `~/.agents/skill-settings/quest.md` (the `docs/settings.md` file in the repo these skills come from explains them).
+It prints one result line. `ROOT: <path>` is the project: use it. Outside a git repository it starts from the working directory itself; if it exits with an error instead, show the error and ask the user where the session should go. `ASK: <paths>` means the user's settings rule out the current folder or leave a choice among the open folders (all the user's options when none of them is open): ask the user which of the listed folders to use, or where the session should go when none is listed. Follow the result rather than judging the project yourself; state which project it is. The script starts from the git repository containing the working directory and applies the optional `never` and `options` folder lists in the user's `~/.agents/skill-settings/quest.md` (the `docs/settings.md` file in the repo these skills come from explains them).
 
 **Read the project's `AGENTS.md` (or `CLAUDE.md`) now if it isn't already in context.** Only the *primary* working directory's instructions load automatically at conversation start. When the session's project is an additional working directory, its own instructions never load, so its working preferences and layout are absent until read deliberately. Applies to any additional working directory whose conventions the session's work will touch, not just `$ROOT`.
 

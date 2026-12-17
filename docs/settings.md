@@ -33,7 +33,7 @@ options:
 ```
 
 - **`never`:** a quest never goes in these folders or anything inside them. Useful for a shared repository where your session notes don't belong.
-- **`options`:** a quest goes only in one of these. When you're working inside one of them, that's the one. When you're elsewhere and there's only one option, it's used without asking; with several, the agent asks which.
+- **`options`:** a quest goes only in one of these. When you're working inside one of them, that's the one. When you're elsewhere, the agent considers only the options open in the conversation (all of them when none is open): if one remains, it's used without asking; with several, the agent asks which.
 
 Use either list, both, or neither. With neither, a quest goes in the project you're working in. Write each list one folder per line, as above; the script reports any other form as an error. The rest of this file isn't read by the skills.
 
